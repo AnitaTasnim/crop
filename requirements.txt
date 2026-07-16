@@ -1,0 +1,33 @@
+"""
+Short, low-risk factual notes per crop, plus whether each is commonly grown
+in Bangladesh specifically. Sources: Banglapedia ("Crop"), CCAFS/CGIAR
+Bangladesh country profile, and Wikipedia's "Agriculture in Bangladesh" —
+see README for links. Crops not flagged aren't necessarily absent from
+Bangladesh, just not confirmed as significant in those sources, so we stay
+silent rather than guess.
+"""
+
+CROP_INFO = {
+    "rice":        {"note": "Bangladesh's staple food crop, grown across the delta in multiple seasons (Aus, Aman, Boro).", "bd": True},
+    "jute":        {"note": "A traditional cash crop and one of Bangladesh's leading export earners.", "bd": True},
+    "maize":       {"note": "A fast-growing winter (Rabi) cereal, increasingly grown as irrigation has expanded.", "bd": True},
+    "lentil":      {"note": "A major Rabi-season pulse crop and everyday protein source (masoor dal).", "bd": True},
+    "chickpea":    {"note": "A Rabi-season pulse, typically sown after the monsoon rice harvest.", "bd": True},
+    "mungbean":    {"note": "A short-duration pulse (mug dal), often grown between two main crop cycles.", "bd": True},
+    "blackgram":   {"note": "A pulse crop (mash kalai) used widely in Bengali cooking, e.g. for pitha and dal.", "bd": True},
+    "cotton":      {"note": "Grown in parts of Bangladesh, though most textile cotton is still imported.", "bd": True},
+    "mango":       {"note": "A major summer fruit crop, especially around Rajshahi and Chapainawabganj.", "bd": True},
+    "banana":      {"note": "A widely grown, year-round fruit crop across the country.", "bd": True},
+    "coconut":     {"note": "Common in homestead gardens, especially in coastal and southern districts.", "bd": True},
+    "watermelon":  {"note": "A popular dry-season fruit, widely grown in the southern coastal belt.", "bd": True},
+    "papaya":      {"note": "A common homestead fruit tree grown throughout the country.", "bd": True},
+    "orange":      {"note": "Grown mainly in the hilly northeast (Sylhet) and southeast (Chittagong Hill Tracts).", "bd": True},
+    "pigeonpeas":  {"note": "A pulse crop grown on a smaller scale in South Asia.", "bd": False},
+    "kidneybeans": {"note": "A legume grown on a limited scale; more prominent in other South Asian regions.", "bd": False},
+    "mothbeans":   {"note": "A drought-tolerant pulse mainly associated with arid regions like Rajasthan.", "bd": False},
+    "pomegranate": {"note": "Grown on a small scale, mostly in home gardens.", "bd": False},
+    "muskmelon":   {"note": "A warm-season melon grown on a limited commercial scale.", "bd": False},
+    "grapes":      {"note": "Needs a drier climate than most of Bangladesh offers; grown only in isolated pockets.", "bd": False},
+    "apple":       {"note": "Needs a cold temperate climate, so it isn't commercially viable in Bangladesh.", "bd": False},
+    "coffee":      {"note": "Only experimental cultivation in Bangladesh's hill tracts so far, not a commercial crop.", "bd": False},
+}

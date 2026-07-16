@@ -1,0 +1,142 @@
+# 🌾 Mati — a crop advisor for Bangladeshi farms
+
+Enter soil nutrients and climate readings, get a ranked list of the crops
+best suited to grow in them — with real model confidence scores, not just
+a single guess. Full Python backend (Flask + scikit-learn) and a custom
+HTML/CSS/JS frontend, no frontend framework needed. ("Mati" is Bangla for
+"soil.")
+
+**Live demo:** _add your published link here after deploying (steps below)_
+
+## Why this, specifically
+
+Agriculture employs roughly 40% of Bangladesh's workforce and contributes
+about 11% of GDP, with rice alone covering nearly 74% of cultivated land.
+Yet agricultural extension services are badly stretched — recent research
+puts it at roughly **one extension officer per 2,500 farmers** — so
+reliable, immediate guidance on what to plant given local soil and weather
+conditions is often out of reach for smallholders. A lightweight advisory
+tool like this is a genuinely useful shape of software for that gap, even
+though a production version would need locally-collected soil data (see
+Limitations below).
+
+## How it works
+
+A **Random Forest classifier** — hundreds of decision trees, each trained
+on a random subset of the data and features, then voting together — is
+trained on 2,200 labeled samples covering 22 crops (100 each), learning
+the relationship between soil nutrients (N, P, K), temperature, humidity,
+pH, and rainfall, and which crop thrived under them. Averaging many trees
+this way resists the overfitting a single decision tree is prone to; 5-fold
+cross-validation on this dataset comes out to **~99.5% accuracy**.
+
+Rather than returning one verdict, the app reads scikit-learn's
+`predict_proba` for every crop and ranks the top five — the same "ranked,
+scored" shape as a similarity-based recommender, just built on supervised
+classification instead of content similarity.
+
+## Tech stack
+
+- **Backend:** Python, Flask, pandas, scikit-learn (`RandomForestClassifier`)
+- **Frontend:** vanilla HTML/CSS/JS (no build step, no framework)
+- **Data:** [Crop Recommendation Dataset](https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset) (2,200 rows, 22 crops)
+
+## Project structure
+
+```
+crop-advisor/
+├── app.py              # Flask app + API routes
+├── advisor.py           # Random Forest training + recommendation engine
+├── crop_info.py          # short factual notes + Bangladesh-relevance flags per crop
+├── requirements.txt
+├── Procfile              # for platforms that auto-detect a start command
+├── Dockerfile             # for container-based platforms (optional route)
+├── data/
+│   └── crop_recommendation.csv
+├── templates/
+│   └── index.html
+└── static/
+    ├── css/style.css
+    └── js/app.js
+```
+
+## Run it locally
+
+Requires Python 3.10+.
+
+```bash
+git clone <your-repo-url>
+cd crop-advisor
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+
+Open **http://127.0.0.1:5000** — the model trains once at startup (well
+under a second for this dataset size), then every recommendation is
+served from memory.
+
+## Get a published link (free, ~10 minutes)
+
+I can't host the live server myself, but any of these get you a public
+HTTPS link for free — identical steps to any Flask app, since this one has
+no special infrastructure needs:
+
+### Option A — Render (recommended, simplest)
+
+1. Push this folder to a new GitHub repo.
+2. Go to [render.com](https://render.com) → **New** → **Web Service** → connect the repo.
+3. Set:
+   - **Language:** Python 3
+   - **Build command:** `pip install -r requirements.txt`
+   - **Start command:** `gunicorn app:app`
+4. Click **Create Web Service**. First deploy takes a couple of minutes;
+   you'll get a URL like `https://your-app.onrender.com`.
+
+No credit card required. The free tier sleeps after 15 minutes of no
+traffic — the first visit after that takes ~60 seconds to wake back up,
+which is normal and fine for a demo/portfolio link.
+
+### Option B — Hugging Face Spaces (nice fit for an ML project)
+
+1. Create a new [Space](https://huggingface.co/new-space) → SDK: **Docker**.
+2. Push this folder's contents to the Space's repo (the `Dockerfile` is
+   already set up for it).
+3. The Space builds automatically and gives you a URL like
+   `https://huggingface.co/spaces/your-username/mati`.
+
+### Option C — PythonAnywhere (no GitHub required)
+
+1. Create a free account at [pythonanywhere.com](https://www.pythonanywhere.com).
+2. Upload the project files (or clone via their in-browser Bash console).
+3. **Web** tab → **Add a new web app** → **Flask** → point it at `app.py`.
+4. Reload the web app. You'll get `https://your-username.pythonanywhere.com`.
+
+*(Free-tier details change occasionally — if a step looks different from
+what the platform shows you, their current onboarding flow takes priority
+over this README.)*
+
+## Limitations & honest next steps
+
+- The training data was compiled from Indian agricultural research (ICFA
+  rainfall/climate/fertilizer data), **not** Bangladesh-specific soil
+  surveys. Bangladesh and eastern India share the same delta agro-climate,
+  so the physics/chemistry generalizes reasonably well, but a real
+  deployment should retrain on data from Bangladesh's own Soil Resource
+  Development Institute (SRDI) where possible.
+- Of the 22 crops in the dataset, the `grown_in_bd` flag in `crop_info.py`
+  marks the ones confirmed common in Bangladesh by the sources below —
+  a few (apple, coffee, mothbeans, grapes, etc.) are included for the
+  model's completeness but are rare or absent locally.
+- A Bengali-language interface would make this far more usable for the
+  farmers it's nominally for — right now it's really a portfolio/demo
+  piece in English.
+- Next real step: pair this with **fertilizer amount recommendations**
+  and **local market price data**, which matter as much as crop choice.
+
+## Credits & sources
+
+- Dataset: [Crop Recommendation Dataset, Kaggle](https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset)
+- Bangladesh agriculture statistics: [Banglapedia — Crop](https://en.banglapedia.org/index.php/Crop), [CGIAR/CCAFS Bangladesh profile](https://ccafs.cgiar.org/regions/south-asia/bangladesh), [Wikipedia — Agriculture in Bangladesh](https://en.wikipedia.org/wiki/Agriculture_in_Bangladesh)
+- Extension-officer ratio: cited from recent Bengali agricultural-NLP research (KrishokChat, 2026)

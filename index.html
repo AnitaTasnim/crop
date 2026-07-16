@@ -1,0 +1,134 @@
+// Mati — frontend logic. No frameworks: fetch + DOM.
+
+const FEATURES = ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"];
+const UNITS = { N: "", P: "", K: "", temperature: "\u00b0C", humidity: "%", ph: "", rainfall: "mm" };
+
+const exampleBtn = document.getElementById("example-btn");
+const recommendBtn = document.getElementById("recommend-btn");
+const exampleHint = document.getElementById("example-hint");
+const resultsEmpty = document.getElementById("results-empty");
+const resultsGrid = document.getElementById("results-grid");
+const metaStatsEl = document.getElementById("meta-stats");
+const importanceEl = document.getElementById("importance-bars");
+
+let ranges = {};
+let lastTrueLabel = null;
+
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function fmt(field, value) {
+  const decimals = field === "ph" ? 1 : field === "temperature" || field === "humidity" ? 1 : 0;
+  return `${Number(value).toFixed(decimals)}${UNITS[field]}`;
+}
+
+function setField(field, value) {
+  const input = document.getElementById(`in-${field}`);
+  const out = document.getElementById(`out-${field}`);
+  input.value = value;
+  out.textContent = fmt(field, value);
+}
+
+function currentValues() {
+  const values = {};
+  for (const f of FEATURES) values[f] = Number(document.getElementById(`in-${f}`).value);
+  return values;
+}
+
+// -- initial load: ranges + defaults + live model stats -------------
+async function init() {
+  const res = await fetch("/api/meta");
+  const meta = await res.json();
+  ranges = meta.ranges;
+
+  for (const f of FEATURES) {
+    const input = document.getElementById(`in-${f}`);
+    input.min = ranges[f].min;
+    input.max = ranges[f].max;
+    setField(f, ranges[f].mean);
+    input.addEventListener("input", () => setField(f, input.value));
+  }
+
+  metaStatsEl.innerHTML = `
+    <div class="meta-stat"><span class="num">${(meta.cv_accuracy * 100).toFixed(1)}%</span><span class="label">cross-val accuracy</span></div>
+    <div class="meta-stat"><span class="num">${meta.num_examples.toLocaleString()}</span><span class="label">training samples</span></div>
+    <div class="meta-stat"><span class="num">${meta.num_crops}</span><span class="label">candidate crops</span></div>
+  `;
+
+  const sortedImportance = Object.entries(meta.feature_importance).sort((a, b) => b[1] - a[1]);
+  const maxImp = sortedImportance[0][1];
+  importanceEl.innerHTML = sortedImportance
+    .map(([f, v]) => `
+      <div class="imp-row">
+        <span>${escapeHTML(meta.feature_labels[f] || f)}</span>
+        <span class="imp-track"><span class="imp-fill" style="width:${(v / maxImp) * 100}%"></span></span>
+        <span>${(v * 100).toFixed(1)}%</span>
+      </div>`)
+    .join("");
+}
+
+// -- load a real example ---------------------------------------------
+exampleBtn.addEventListener("click", async () => {
+  exampleBtn.disabled = true;
+  exampleBtn.textContent = "Loading\u2026";
+  try {
+    const res = await fetch("/api/example");
+    const data = await res.json();
+    for (const f of FEATURES) setField(f, data.values[f]);
+    lastTrueLabel = data.true_label;
+    exampleHint.hidden = false;
+    exampleHint.textContent = `Loaded a real sample from the dataset — see if "${lastTrueLabel}" shows up in your recommendations.`;
+  } finally {
+    exampleBtn.disabled = false;
+    exampleBtn.textContent = "Load a real example";
+  }
+});
+
+// -- get recommendations ----------------------------------------------
+function cropCardHTML(rec, rank) {
+  const badge = rec.grown_in_bd ? `<span class="bd-badge">grown in bangladesh</span>` : "";
+  const matchNote = lastTrueLabel && rec.crop === lastTrueLabel ? " \u2713 matches the loaded example" : "";
+  return `
+    <article class="crop-card" style="animation-delay:${rank * 60}ms">
+      <span class="rank">${rank + 1}</span>
+      <div class="crop-main">
+        <div class="crop-name-row">
+          <span class="crop-name">${escapeHTML(rec.display_name)}</span>
+          ${badge}
+        </div>
+        <p class="crop-note">${escapeHTML(rec.note)}${matchNote}</p>
+        <div class="suitability-bar"><div class="suitability-fill" style="width:${rec.suitability}%"></div></div>
+      </div>
+      <span class="suitability-score">${rec.suitability}%</span>
+    </article>`;
+}
+
+recommendBtn.addEventListener("click", async () => {
+  recommendBtn.disabled = true;
+  recommendBtn.textContent = "Thinking\u2026";
+  try {
+    const res = await fetch("/api/recommend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(currentValues()),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      resultsEmpty.hidden = false;
+      resultsEmpty.textContent = data.error || "Something went wrong — try again.";
+      resultsGrid.innerHTML = "";
+      return;
+    }
+    resultsEmpty.hidden = true;
+    resultsGrid.innerHTML = data.recommendations.map((r, i) => cropCardHTML(r, i)).join("");
+    document.getElementById("results-section").scrollIntoView({ behavior: "smooth", block: "start" });
+  } finally {
+    recommendBtn.disabled = false;
+    recommendBtn.textContent = "Get crop recommendations";
+  }
+});
+
+init();
